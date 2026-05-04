@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BARE HANDS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600&family=Share+Tech+Mono&display=swap');
+
+/* ── TOKENS ── */
+:root{
+  --red:#e63946;--gold:#ffd60a;--green:#2dc653;--blue:#4cc9f0;
+  --bg:#050508;--bg2:#0f0f1a;--border:#333;--text:#e0e0e0;--sub:#aaa;
+  --btnbg:transparent;--btntext:#e0e0e0;--btnborder:#e63946;
+  --secbg:transparent;--sectext:#999;--secborder:#555;
+}
+/* DAY MODE overrides */
+body.day{
+  --bg:#b8d0e8;--bg2:#cde0f0;--border:#8899aa;--text:#1a1a2e;--sub:#446;
+  --btnbg:#e63946;--btntext:#fff;--btnborder:#c02030;
+  --secbg:#3a4a6a;--sectext:#fff;--secborder:#3a4a6a;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);font-family:'Oswald',sans-serif;overflow:hidden;width:100vw;height:100vh;touch-action:none;transition:background .3s,color .3s;}
+canvas{display:none;position:fixed;inset:0;}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;}
+.screen.active{display:flex;}
+
+/* ── TITLE ── */
+#titleScreen{background:radial-gradient(ellipse at 50% 60%,#1a0505 0%,#000 70%);}
+body.day #titleScreen{background:radial-gradient(ellipse at 50% 60%,#a0bcd8 0%,#80a8c8 100%);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(64px,13vw,140px);color:var(--red);
+  text-shadow:0 0 40px #e6394670,4px 4px 0 #7a0000;letter-spacing:.04em;
+  animation:pulse 2s ease-in-out infinite;line-height:.88;}
+.logo-sub{font-size:clamp(11px,2vw,16px);color:var(--gold);letter-spacing:.4em;margin-top:8px;opacity:.85;}
+@keyframes pulse{0%,100%{text-shadow:0 0 40px #e6394670,4px 4px 0 #7a0000}50%{text-shadow:0 0 80px #e63946bb,4px 4px 0 #7a0000}}
+
+/* Logged-in title extras */
+#loggedInfo{display:none;text-align:center;margin-bottom:8px;}
+#loggedInfo.show{display:block;}
+#loggedName{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);letter-spacing:.1em;}
+#loggedSub{font-size:11px;color:var(--sub);font-family:'Share Tech Mono',monospace;margin-top:2px;}
+
+/* ── BUTTONS ── */
+.mbtn{
+  margin-top:12px;padding:13px 44px;
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(17px,2.8vw,24px);
+  letter-spacing:.14em;border:2px solid var(--btnborder);
+  background:var(--btnbg);color:var(--btntext);
+  cursor:pointer;transition:.2s;width:260px;text-align:center;position:relative;overflow:hidden;
+}
+.mbtn::before{content:'';position:absolute;inset:0;background:var(--red);transform:scaleX(0);transform-origin:left;transition:.2s;z-index:-1;}
+.mbtn:hover::before,.mbtn:active::before{transform:scaleX(1);}
+.mbtn:hover,.mbtn:active{color:#fff !important;border-color:var(--red);}
+/* Dark mode primary - transparent background, fill on hover */
+body:not(.day) .mbtn{background:transparent;color:#e0e0e0;}
+/* Day mode primary - always filled so it's visible */
+body.day .mbtn{background:var(--red);color:#fff;border-color:var(--red);}
+body.day .mbtn:hover,body.day .mbtn:active{background:#c02030;border-color:#c02030;}
+body.day .mbtn::before{display:none;}
+
+/* Secondary buttons */
+.mbtn.sec{border-color:var(--secborder);color:var(--sectext);background:var(--secbg);margin-top:8px;}
+.mbtn.sec::before{background:#555;}
+body.day .mbtn.sec{background:#2a3a5a;color:#fff;border-color:#2a3a5a;}
+body.day .mbtn.sec:hover,body.day .mbtn.sec:active{background:#1a2a4a;}
+body.day .mbtn.sec::before{display:none;}
+
+/* Gold variant */
+.mbtn.gold{border-color:var(--gold);}
+.mbtn.gold::before{background:var(--gold);}
+body.day .mbtn.gold{background:var(--gold);color:#000;}
+
+/* ── AUTH ── */
+#authScreen{background:radial-gradient(ellipse at 50% 40%,#0a0015 0%,#000 70%);}
+body.day #authScreen{background:var(--bg);}
+.abox{background:var(--bg2);border:1px solid var(--border);padding:28px;width:min(370px,90vw);display:flex;flex-direction:column;gap:12px;}
+body.day .abox{background:#d8ecfc;border-color:#8899aa;}
+.atabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:4px;}
+.atab{flex:1;padding:9px;background:transparent;border:none;color:#666;font-family:'Oswald',sans-serif;font-size:15px;cursor:pointer;transition:.2s;}
+body.day .atab{color:#88a;}
+.atab.on{color:var(--gold);border-bottom:2px solid var(--gold);margin-bottom:-1px;}
+body.day .atab.on{color:var(--red);border-color:var(--red);}
+input[type=text],input[type=password]{background:#1a1a2e;border:1px solid var(--border);color:#e0e0e0;
+  padding:11px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;outline:none;transition:.2s;width:100%;}
+body.day input{background:#fff;color:#222;border-color:#8899aa;}
+input:focus{border-color:var(--gold);}
+.amsg{font-size:12px;text-align:center;color:var(--red);min-height:16px;}
+.amsg.ok{color:var(--green);}
+
+/* ══════════════════════════════════════════
+   CUSTOMIZE SCREEN – inspired by reference
+   Left: big card preview | Right: options
+   ══════════════════════════════════════════ */
+#customScreen{
+  background:#1a0a00;
+  flex-direction:row;
+  align-items:center;justify-content:center;
+  gap:16px;padding:14px;overflow:hidden;
+  /* warm dark wood feel */
+  background-image:
+    radial-gradient(ellipse at 30% 50%,#2a1200 0%,#0e0600 100%);
+}
+body.day #customScreen{
+  background:#c87820;
+  background-image:radial-gradient(ellipse at 30% 50%,#e8941c 0%,#b85e10 100%);
+}
+
+/* ── LEFT: preview card ── */
+.cprev{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  flex-shrink:0;
+}
+/* The card frame around the canvas */
+.cprev-card{
+  background:#2e1a08;
+  border:4px solid #7a4a1a;
+  border-radius:18px;
+  padding:10px 10px 6px;
+  box-shadow:0 6px 28px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,200,100,.15);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  position:relative;
+}
+body.day .cprev-card{background:#c87020;border-color:#7a3a00;box-shadow:0 6px 28px rgba(0,0,0,.4);}
+
+/* Canvas viewport */
+#prevCanvas{
+  border-radius:12px;
+  background:#3a2010;
+  display:block;
+  border:3px solid #5a3010;
+}
+body.day #prevCanvas{background:#c89060;border-color:#7a4010;}
+
+/* Player name under canvas inside card */
+#cpName2{
+  font-family:'Bebas Neue',sans-serif;font-size:17px;
+  color:#ffd090;letter-spacing:.14em;
+  background:#1e0e02;border:2px solid #5a3010;
+  border-radius:8px;padding:4px 18px;
+  width:100%;text-align:center;
+}
+body.day #cpName2{background:#b86010;border-color:#7a3a00;color:#fff;}
+
+/* Scroll arrows under card (decorative) */
+.cprev-arrows{display:flex;gap:8px;margin-top:2px;}
+.carr{
+  width:28px;height:22px;
+  background:#2a5a3a;border:2px solid #3a7a50;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  color:#60c080;font-size:11px;cursor:default;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+body.day .carr{background:#3a8a50;border-color:#2a6a40;color:#fff;}
+
+#lblPrev{font-size:9px;color:#7a5030;font-family:'Share Tech Mono',monospace;letter-spacing:.1em;}
+body.day #lblPrev{color:#7a3a00;}
+
+/* ── RIGHT: options panel ── */
+.cpanel{
+  background:#1e0e02;
+  border:3px solid #7a4a1a;
+  border-radius:16px;
+  padding:14px 16px;
+  flex:1;max-width:310px;
+  display:flex;flex-direction:column;gap:10px;
+  max-height:min(560px,92vh);overflow-y:auto;
+  box-shadow:0 6px 28px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,200,100,.08);
+}
+body.day .cpanel{background:#c87020;border-color:#7a3a00;box-shadow:0 4px 20px rgba(0,0,0,.35);}
+
+/* Section label */
+.slbl{
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px;color:#c08040;letter-spacing:.12em;text-transform:lowercase;
+  margin-bottom:2px;
+}
+body.day .slbl{color:#5a2a00;}
+
+/* Swatch row */
+.crow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:2px;}
+
+/* Color swatches – round like reference */
+.sw{
+  width:28px;height:28px;
+  border:3px solid #5a3010;
+  border-radius:50%;
+  cursor:pointer;transition:transform .15s,border-color .15s;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+.sw.on{border-color:#ffd060;border-width:3px;transform:scale(1.18);box-shadow:0 0 8px #ffd06080;}
+.sw:hover{transform:scale(1.1);}
+body.day .sw{border-color:#7a3a00;}
+body.day .sw.on{border-color:#fff;}
+
+/* Hair style buttons – icon tiles like reference */
+.hstyle-row{display:flex;gap:7px;flex-wrap:wrap;}
+.hsbtn{
+  width:34px;height:34px;
+  background:#2e1a08;border:2px solid #5a3010;border-radius:8px;
+  color:#c08040;font-size:14px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.15s;font-family:'Share Tech Mono',monospace;
+  box-shadow:0 2px 5px rgba(0,0,0,.4);
+}
+.hsbtn.on{border-color:#ffd060;color:#ffd060;background:#3a2010;box-shadow:0 0 8px #ffd06050;}
+.hsbtn:hover{border-color:#c08040;transform:scale(1.08);}
+body.day .hsbtn{background:#b86010;border-color:#7a3a00;color:#fff;}
+body.day .hsbtn.on{border-color:#fff;background:#c87020;}
+
+/* Divider */
+.cdivider{height:1px;background:linear-gradient(90deg,transparent,#5a3010,transparent);margin:2px 0;}
+body.day .cdivider{background:linear-gradient(90deg,transparent,#7a3a00,transparent);}
+
+/* Action buttons in panel */
+.cbtn-start{
+  background:#c83020;border:none;border-radius:10px;
+  color:#fff;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.12em;
+  padding:11px 0;width:100%;cursor:pointer;
+  box-shadow:0 4px 14px rgba(200,48,32,.5);
+  transition:.15s;margin-top:4px;
+}
+.cbtn-start:hover,.cbtn-start:active{background:#e03828;transform:translateY(-1px);}
+.cbtn-back{
+  background:transparent;border:2px solid #5a3010;border-radius:10px;
+  color:#c08040;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:.1em;
+  padding:8px 0;width:100%;cursor:pointer;
+  transition:.15s;
+}
+.cbtn-back:hover,.cbtn-back:active{border-color:#c08040;color:#ffd090;}
+body.day .cbtn-back{border-color:#7a3a00;color:#3a1a00;}
+
+/* Responsive – stack on very narrow */
+@media(max-width:420px){
+  #customScreen{flex-direction:column;overflow-y:auto;padding:10px;}
+  .cpanel{max-width:100%;max-height:none;}
+  .cprev-card canvas{width:100px !important;height:130px !important;}
+}
+
+/* ── SETTINGS ── */
+#settingsScreen{background:var(--bg);padding:20px;overflow-y:auto;align-items:center;justify-content:center;}
+body.day #settingsScreen{background:var(--bg);}
+.sbox{background:var(--bg2);border:1px solid var(--border);padding:24px;width:min(460px,94vw);
+  max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}
+body.day .sbox{background:#d8ecfc;border-color:#8899aa;}
+.sbox h2{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);letter-spacing:.1em;border-bottom:1px solid var(--border);padding-bottom:8px;}
+body.day .sbox h2{color:var(--red);}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.slabel{font-size:14px;color:var(--text);}
+.keybtn{padding:7px 14px;background:#1a1a2e;border:1px solid #555;color:var(--gold);
+  font-family:'Share Tech Mono',monospace;font-size:12px;cursor:pointer;min-width:76px;text-align:center;transition:.2s;}
+body.day .keybtn{background:#2a3a5a;color:#ffd60a;border-color:#446;}
+.keybtn:hover,.keybtn.listen{border-color:var(--gold);background:#2a2a3e;}
+.keybtn.listen{animation:blink .5s infinite;color:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.ltog{display:flex;border:1px solid #555;border-radius:3px;overflow:hidden;}
+.lbtn{padding:7px 18px;background:transparent;border:none;color:#666;font-family:'Oswald',sans-serif;font-size:13px;cursor:pointer;transition:.2s;}
+.lbtn.on{background:var(--gold);color:#000;}
+.thtog{display:flex;border:1px solid #555;border-radius:16px;overflow:hidden;}
+.thbtn{padding:7px 14px;background:transparent;border:none;cursor:pointer;font-size:16px;transition:.2s;}
+.thbtn.on{background:var(--gold);}
+.ssec{font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--gold);letter-spacing:.1em;margin-top:4px;}
+body.day .ssec{color:var(--red);}
+
+/* ── HUD ── */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none;}
+#hud.on{display:block;}
+
+/* Top bar background strip */
+#topBar{
+  position:absolute;top:0;left:0;right:0;
+  height:58px;
+  background:rgba(0,0,0,.72);
+  border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;
+  padding:0 10px;
+  gap:10px;
+}
+
+/* HP section */
+#hpSection{display:flex;flex-direction:column;gap:2px;min-width:140px;flex-shrink:0;}
+.hlbl{font-size:9px;color:var(--gold);letter-spacing:.15em;text-transform:uppercase;font-family:'Share Tech Mono',monospace;}
+.barbg{background:#1a1a1a;height:13px;border:1px solid #444;position:relative;width:100%;}
+.barfill{height:100%;background:linear-gradient(90deg,var(--red),#ff7070);transition:width .25s;}
+.bartxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:'Share Tech Mono',monospace;color:#fff;}
+
+/* Coins inline */
+#coinHud{
+  font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--gold);
+  display:flex;align-items:center;gap:3px;flex-shrink:0;
+  text-shadow:0 0 6px #ffd60a60;
+}
+
+/* Spacer pushes phase+pause to the right */
+#hudSpacer{flex:1;}
+
+/* Pause button */
+#pauseBtn{
+  width:32px;height:32px;background:rgba(255,255,255,.12);border:1px solid #666;
+  color:#ccc;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  pointer-events:all;border-radius:3px;font-family:'Bebas Neue',sans-serif;flex-shrink:0;
+}
+#pauseBtn:active{background:rgba(255,255,255,.25);}
+
+/* Phase info block */
+#phaseBlock{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0;}
+#phaseHud{font-family:'Bebas Neue',sans-serif;font-size:17px;color:var(--gold);letter-spacing:.12em;text-shadow:0 0 8px #ffd60a70;line-height:1;}
+#killHud{
+  font-family:'Bebas Neue',sans-serif;font-size:12px;font-weight:700;
+  color:#ccc;letter-spacing:.04em;line-height:1;
+}
+
+/* No minimap */
+#minimap{display:none;}
+
+/* ── MOBILE ── */
+#mob{position:fixed;inset:0;pointer-events:none;z-index:6;display:none;}
+#mob.on{display:block;}
+.jzone{position:absolute;bottom:28px;left:18px;width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);pointer-events:all;
+  display:flex;align-items:center;justify-content:center;}
+.jdot{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.45);pointer-events:none;}
+.abtn{position:absolute;border-radius:50%;pointer-events:all;border:2.5px solid;font-family:'Bebas Neue',sans-serif;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .1s;flex-direction:column;gap:2px;}
+.abtn:active{transform:scale(.86);}
+/* Attack button – bigger */
+#bAtk{width:86px;height:86px;bottom:26px;right:14px;background:rgba(230,57,70,.32);border-color:var(--red);color:var(--red);font-size:26px;}
+#bAtk span{font-size:9px;}
+/* Dash button – bigger */
+#bDash{width:62px;height:62px;bottom:116px;right:90px;background:rgba(76,201,240,.22);border-color:var(--blue);color:var(--blue);font-size:18px;}
+#bDash span{font-size:9px;}
+
+/* ── PAUSE ── */
+#pauseScreen{background:rgba(0,0,0,.88);backdrop-filter:blur(4px);}
+#pauseScreen h2{font-family:'Bebas Neue',sans-serif;font-size:46px;color:var(--gold);letter-spacing:.1em;margin-bottom:22px;}
+
+/* ── UPGRADE ── */
+#upgradeScreen{background:rgba(0,0,0,.93);backdrop-filter:blur(5px);overflow-y:auto;padding:18px;}
+#upgradeScreen h2{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);letter-spacing:.1em;margin-bottom:4px;}
+#upgradeScreen>p{color:#aaa;font-size:12px;margin-bottom:14px;}
+.ucards{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;}
+.ucard{background:var(--bg2);border:2px solid #333;padding:15px;width:145px;cursor:pointer;transition:.2s;text-align:center;display:flex;flex-direction:column;gap:6px;}
+.ucard:hover,.ucard:active{border-color:var(--gold);background:#1a1a2e;transform:translateY(-4px);}
+.uicon{font-size:28px;}.uname{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);letter-spacing:.08em;}
+.udesc{font-size:11px;color:#888;line-height:1.3;}
+
+/* ── SHOP ── */
+#shopScreen{background:rgba(0,0,0,.93);backdrop-filter:blur(5px);overflow-y:auto;padding:18px;}
+#shopScreen h2{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--gold);letter-spacing:.1em;margin-bottom:2px;}
+.shcoins{font-family:'Bebas Neue',sans-serif;font-size:17px;color:var(--gold);margin-bottom:10px;}
+.shsub{color:#aaa;font-size:12px;margin-bottom:12px;}
+.shcards{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;}
+.shcard{background:var(--bg2);border:2px solid #333;padding:15px;width:154px;cursor:pointer;transition:.2s;text-align:center;display:flex;flex-direction:column;gap:5px;position:relative;}
+.shcard:hover:not(.nope):not(.sold){border-color:var(--gold);background:#1a1a2e;transform:translateY(-3px);}
+.shcard.nope{opacity:.5;cursor:not-allowed;}.shcard.sold{opacity:.38;cursor:not-allowed;border-color:#222;}
+.shcard.sold::after{content:'✓';position:absolute;top:6px;right:8px;font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--gold);}
+.shprice{font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--gold);}
+.rarity{font-size:9px;letter-spacing:.14em;font-family:'Share Tech Mono',monospace;}
+.rc{color:#aaa;}.rr{color:var(--blue);}.re{color:#9b5de5;}.rl{color:var(--red);}
+.skipbtn{font-size:12px;color:#666;cursor:pointer;text-decoration:underline;}
+.skipbtn:hover{color:#aaa;}
+
+/* ── LEADERBOARD ── */
+#leaderScreen{background:rgba(0,0,0,.97);padding:20px;overflow-y:auto;}
+.lboard-box{background:#0f0f1a;border:1px solid var(--border);padding:24px;width:min(460px,94vw);max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}
+.lboard-box h2{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--gold);letter-spacing:.1em;border-bottom:1px solid #333;padding-bottom:8px;display:flex;align-items:center;gap:8px;}
+.lb-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1a1a2e;transition:.15s;}
+.lb-row:hover{background:#1a1a2e;}
+.lb-rank{font-family:'Bebas Neue',sans-serif;font-size:22px;color:#555;width:32px;text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:#ffd60a;}.lb-rank.silver{color:#c0c0c0;}.lb-rank.bronze{color:#cd7f32;}
+.lb-name{font-family:'Oswald',sans-serif;font-size:15px;color:#e0e0e0;flex:1;letter-spacing:.05em;}
+.lb-name.me{color:var(--gold);}
+.lb-score{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);flex-shrink:0;letter-spacing:.05em;}
+.lb-label{font-size:10px;color:#555;font-family:'Share Tech Mono',monospace;text-align:right;display:block;}
+.lb-empty{color:#444;font-size:14px;text-align:center;padding:20px;font-family:'Share Tech Mono',monospace;}
+.lb-youbadge{background:rgba(255,215,10,.12);border:1px solid rgba(255,215,10,.3);}
+
+/* ── GAME OVER ── */
+#gameOverScreen{background:rgba(0,0,0,.96);}
+#gameOverScreen h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,8vw,78px);color:var(--red);letter-spacing:.04em;text-shadow:0 0 40px #e6394670;margin-bottom:6px;}
+.gostats{color:#888;font-size:13px;margin-bottom:22px;line-height:2;text-align:center;}
+.gostats span{color:var(--gold);}
+
+/* ── BOSS HP BAR (bottom of screen) ── */
+#bossBar{
+  position:absolute;bottom:0;left:0;right:0;
+  background:rgba(0,0,0,.88);
+  border-top:2px solid #8b0000;
+  padding:8px 16px 10px;
+  display:none;
+  flex-direction:column;gap:4px;
+}
+#bossBar.on{display:flex;}
+#bossName{
+  font-family:'Bebas Neue',sans-serif;font-size:14px;
+  color:#ff4444;letter-spacing:.2em;text-align:center;
+  text-shadow:0 0 10px #ff000080;
+}
+#bossBarBg{
+  background:#2a0000;height:18px;border:1px solid #8b0000;
+  border-radius:3px;position:relative;overflow:hidden;
+}
+#bossBarFill{
+  height:100%;
+  background:linear-gradient(90deg,#8b0000,#ff2020,#ff6060);
+  transition:width .3s;
+  border-radius:3px;
+}
+#bossBarTxt{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-family:'Share Tech Mono',monospace;color:#fff;font-weight:bold;
+}
+
+/* ── TOAST ── */
+#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#0f0f1a;border:1px solid var(--gold);
+  color:var(--gold);padding:9px 22px;font-size:13px;letter-spacing:.08em;z-index:200;opacity:0;transition:.3s;
+  pointer-events:none;font-family:'Share Tech Mono',monospace;white-space:nowrap;}
+#toast.on{opacity:1;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:#0a0a0f;}::-webkit-scrollbar-thumb{background:#333;}
+
+/* Responsive adjustments */
+@media(max-height:600px){
+  .cprev{padding:8px 16px 6px;}
+  #prevCanvas{height:110px !important;width:auto !important;}
+}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<div id="toast"></div>
+
+<!-- ══ TITLE ══ -->
+<div class="screen active" id="titleScreen">
+  <div style="text-align:center;margin-bottom:28px;">
+    <div class="logo">BARE<br>HANDS</div>
+    <div class="logo-sub">Roguelike • Fight • Survive</div>
+  </div>
+  <!-- shown when logged in -->
+  <div id="loggedInfo">
+    <div id="loggedName">GUERREIRO</div>
+    <div id="loggedSub">logado</div>
+  </div>
+  <!-- Guest buttons (default) -->
+  <div id="guestBtns" style="display:flex;flex-direction:column;align-items:center;">
+    <button class="mbtn" id="btnPlay" onclick="G.showAuth('login')">▶ JOGAR</button>
+    <button class="mbtn sec" id="btnReg" onclick="G.showAuth('register')">✦ CRIAR CONTA</button>
+  </div>
+  <!-- Logged-in buttons -->
+  <div id="loggedBtns" style="display:none;flex-direction:column;align-items:center;">
+    <button class="mbtn" id="btnGoPlay" onclick="G.startGame()">▶ JOGAR</button>
+    <button class="mbtn sec" id="btnGoCust" onclick="G.showCustomize()">✊ PERSONALIZAR</button>
+    <button class="mbtn sec" id="btnLeader" onclick="G.showLeaderboard()" style="border-color:#ffd60a;color:#ffd60a;">🏆 LEADERBOARD</button>
+    <button class="mbtn sec" id="btnLogout" onclick="G.logout()">↩ SAIR DA CONTA</button>
+  </div>
+  <button class="mbtn sec" id="btnCfg" onclick="G.showSettings(true)" style="margin-top:16px;">⚙ CONFIGURAÇÕES</button>
+  <div style="margin-top:22px;font-size:11px;color:#333;letter-spacing:.1em;font-family:'Share Tech Mono',monospace;">v3.0 • BARE HANDS</div>
+</div>
+
+<!-- ══ AUTH ══ -->
+<div class="screen" id="authScreen">
+  <div class="abox">
+    <div class="atabs">
+      <button class="atab on" id="tLogin" onclick="G.authTab('login')">ENTRAR</button>
+      <button class="atab" id="tReg" onclick="G.authTab('register')">REGISTRAR</button>
+    </div>
+    <input type="text" id="aName" placeholder="NOME DO GUERREIRO" maxlength="20" autocomplete="off">
+    <input type="password" id="aPass" placeholder="SENHA" maxlength="32">
+    <div class="amsg" id="aMsg"></div>
+    <button class="mbtn" onclick="G.doAuth()" style="margin-top:0;" id="btnConfirm">CONFIRMAR</button>
+    <button class="mbtn sec" onclick="G.showTitle()" style="margin-top:0;" id="btnAuthBack">← VOLTAR</button>
+  </div>
+</div>
+
+<!-- ══ CUSTOMIZE ══ -->
+<div class="screen" id="customScreen">
+
+  <!-- LEFT: preview card -->
+  <div class="cprev">
+    <!-- Card: ONLY the canvas inside, no name/arrows -->
+    <div class="cprev-card">
+      <canvas id="prevCanvas" width="130" height="175"></canvas>
+    </div>
+    <!-- Name plate BELOW the card (moved out as requested) -->
+    <div id="cpName2">GUERREIRO</div>
+    <!-- Decorative arrows BELOW name (moved out as requested) -->
+    <div class="cprev-arrows">
+      <div class="carr">◀</div>
+      <div class="carr">▶</div>
+      <div class="carr">▶</div>
+    </div>
+    <div id="lblPrev">prévia ao vivo</div>
+  </div>
+
+  <!-- RIGHT: options panel -->
+  <div class="cpanel">
+
+    <div class="slbl" id="hHairSt">estilo de cabelo:</div>
+    <div class="hstyle-row" id="cHairSt"></div>
+
+    <div class="cdivider"></div>
+
+    <div class="slbl" id="hHair">cor do cabelo:</div>
+    <div class="crow" id="cHair"></div>
+
+    <div class="cdivider"></div>
+
+    <div class="slbl" id="hSkin">tom de pele:</div>
+    <div class="crow" id="cSkin"></div>
+
+    <div class="cdivider"></div>
+
+    <div class="slbl" id="hCloth">cor da roupa:</div>
+    <div class="crow" id="cCloth"></div>
+
+    <div class="cdivider"></div>
+
+    <button class="cbtn-start" id="btnStart" onclick="G.startGame()">▶ COMEÇAR BATALHA</button>
+    <button class="cbtn-back" id="btnCustBack" onclick="G.showTitle()">← VOLTAR</button>
+  </div>
+
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="screen" id="settingsScreen">
+  <div class="sbox">
+    <!-- Badge shown only when accessed during gameplay -->
+    <div id="pausedBadge" style="display:none;background:#e63946;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:.2em;text-align:center;padding:6px 12px;margin-bottom:4px;">❚❚ JOGO PAUSADO</div>
+    <h2>⚙ <span id="hSettings">CONFIGURAÇÕES</span></h2>
+    <div class="srow">
+      <span class="slabel" id="hLang">IDIOMA</span>
+      <div class="ltog">
+        <button class="lbtn on" id="lPT" onclick="G.setLang('pt')">PT</button>
+        <button class="lbtn" id="lEN" onclick="G.setLang('en')">EN</button>
+      </div>
+    </div>
+    <div class="srow">
+      <span class="slabel" id="hTheme">TEMA</span>
+      <div class="thtog">
+        <button class="thbtn on" id="thDark" onclick="G.setTheme('dark')" title="Noite">🌙</button>
+        <button class="thbtn" id="thDay" onclick="G.setTheme('day')" title="Dia">☀️</button>
+      </div>
+    </div>
+    <div class="ssec" id="hKeys">CONTROLES DE TECLADO</div>
+    <div id="keyUI"></div>
+    <div style="font-size:10px;color:#666;font-family:'Share Tech Mono',monospace;" id="hKeyHint">Clique e pressione a tecla desejada</div>
+    <button class="mbtn" onclick="G.closeSettings()" style="margin-top:6px;" id="btnSaveCfg">✓ SALVAR E FECHAR</button>
+  </div>
+</div>
+
+<!-- ══ HUD ══ -->
+<div id="hud">
+  <!-- Single top bar: HP | coins | [spacer] | pause | phase | kills -->
+  <div id="topBar">
+    <!-- HP -->
+    <div id="hpSection">
+      <div class="hlbl" id="hudHp">VIDA</div>
+      <div class="barbg">
+        <div class="barfill" id="hpFill" style="width:100%"></div>
+        <div class="bartxt" id="hpTxt">100/100</div>
+      </div>
+    </div>
+    <!-- Coins -->
+    <div id="coinHud">🪙<span id="coinNum">0</span></div>
+    <!-- Spacer -->
+    <div id="hudSpacer"></div>
+    <!-- Pause button -->
+    <button id="pauseBtn" onclick="G.togglePause()">❚❚</button>
+    <!-- Phase + kills -->
+    <div id="phaseBlock">
+      <div id="phaseHud">FASE 1</div>
+      <div id="killHud">0/6 INIMIGOS</div>
+    </div>
+  </div>
+  <!-- Hidden minimap (kept for minimap rendering logic) -->
+  <canvas id="minimap" width="1" height="1" style="display:none;"></canvas>
+  <!-- Boss HP bar at bottom -->
+  <div id="bossBar">
+    <div id="bossName">💀 BOSS</div>
+    <div id="bossBarBg">
+      <div id="bossBarFill" style="width:100%"></div>
+      <div id="bossBarTxt">???/???</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MOBILE CONTROLS ══ -->
+<div id="mob">
+  <div class="jzone" id="jzone"><div class="jdot" id="jdot"></div></div>
+  <div class="abtn" id="bAtk">👊<span style="font-size:8px">ATACAR</span></div>
+  <div class="abtn" id="bDash">💨<span style="font-size:8px">DASH</span></div>
+</div>
+
+<!-- ══ PAUSE ══ -->
+<div class="screen" id="pauseScreen">
+  <h2 id="hPause">❚❚ PAUSA</h2>
+  <button class="mbtn" id="btnResume" onclick="G.resume()">▶ CONTINUAR</button>
+  <button class="mbtn sec" id="btnCfgPause" onclick="G.showSettings(false)">⚙ CONFIGURAÇÕES</button>
+  <button class="mbtn sec" id="btnQuit" onclick="G.quitTitle()">✕ SAIR</button>
+</div>
+
+<!-- ══ UPGRADE ══ -->
+<div class="screen" id="upgradeScreen">
+  <h2 id="hUpg">⬆ EVOLUÇÃO</h2>
+  <p id="upgSub">Fase concluída! Escolha uma melhoria:</p>
+  <div class="ucards" id="upgCards"></div>
+</div>
+
+<!-- ══ SHOP ══ -->
+<div class="screen" id="shopScreen">
+  <h2 id="hShop">🏪 LOJA</h2>
+  <div class="shcoins" id="shCoins">🪙 0 MOEDAS</div>
+  <div class="shsub" id="shSub">Compre ultra-melhorias com suas moedas:</div>
+  <div class="shcards" id="shCards"></div>
+  <div class="skipbtn" id="btnSkip" onclick="G.skipShop()">Pular loja →</div>
+</div>
+
+<!-- ══ LEADERBOARD ══ -->
+<div class="screen" id="leaderScreen">
+  <div class="lboard-box">
+    <h2>🏆 <span id="hLeader">LEADERBOARD</span></h2>
+    <div style="font-size:11px;color:#555;font-family:'Share Tech Mono',monospace;" id="lbSubtitle">Máximo de fases consecutivas</div>
+    <div id="lbList"><div class="lb-empty">Carregando...</div></div>
+    <button class="mbtn sec" onclick="G.showTitle()" style="margin-top:4px;" id="btnLbBack">← VOLTAR</button>
+  </div>
+</div>
+
+<!-- ══ GAME OVER ══ -->
+<div class="screen" id="gameOverScreen">
+  <h2 id="hGO">FIM DE JOGO</h2>
+  <div class="gostats" id="goStats"></div>
+  <button class="mbtn" id="btnRetry" onclick="G.restart()">↺ TENTAR NOVAMENTE</button>
+  <button class="mbtn sec" id="btnGOMenu" onclick="G.quitTitle()">← MENU</button>
+</div>
+
+<script>
+const G=(()=>{
+// Game: Bare Hands v4
+
+// ── I18N ────────────────────────────────────────────
+const TX={
+pt:{
+  play:'▶ JOGAR',goPlay:'▶ JOGAR',goCust:'✊ PERSONALIZAR',logout:'↩ SAIR DA CONTA',
+  reg:'✦ CRIAR CONTA',cfg:'⚙ CONFIGURAÇÕES',login:'ENTRAR',register:'REGISTRAR',
+  confirm:'CONFIRMAR',back:'← VOLTAR',start:'▶ COMEÇAR BATALHA',cust:'✊ PERSONALIZAR',
+  skin:'COR DA PELE',cloth:'COR DA ROUPA',hair:'COR DO CABELO',hairSt:'ESTILO DE CABELO',
+  settings:'CONFIGURAÇÕES',lang:'IDIOMA',theme:'TEMA',keys:'CONTROLES DE TECLADO',
+  keyHint:'Clique e pressione a tecla desejada',saveCfg:'✓ SALVAR E FECHAR',
+  phase:'FASE',enemies:'INIMIGOS',pause:'❚❚ PAUSA',resume:'▶ CONTINUAR',quit:'✕ SAIR',
+  cfgPause:'⚙ CONFIGURAÇÕES',
+  upg:'⬆ EVOLUÇÃO',upgSub:'Fase concluída! Escolha uma melhoria:',
+  shop:'🏪 LOJA',shSub:'Compre ultra-melhorias com suas moedas:',shCoins:'MOEDAS',skip:'Pular loja →',
+  go:'FIM DE JOGO',retry:'↺ TENTAR NOVAMENTE',menu:'← MENU',hp:'VIDA',preview:'PRÉVIA AO VIVO',
+  spd:'VELOCIDADE',atk:'ATAQUE',maxhp:'VIDA MÁXIMA',
+  spdD:'+15% velocidade',atkD:'+25% dano',hpD:'+30 vida máx + cura',
+  namePh:'NOME DO GUERREIRO',passPh:'SENHA',
+  eN:'Nome inválido (3-20 letras)',eP:'Senha inválida (mín 4)',
+  eEx:'Nome já em uso',eNF:'Conta não encontrada',eWP:'Senha incorreta',
+  okC:'Conta criada! Bem-vindo!',okL:'Bem-vindo de volta!',
+  kUp:'MOVER ↑',kDn:'MOVER ↓',kLt:'MOVER ←',kRt:'MOVER →',kAtk:'ATACAR',kDash:'DASH',kPause:'PAUSA',
+  sPh:'Fase',sKills:'Inimigos eliminados',sCoins:'Moedas coletadas',
+  noCoins:'Moedas insuficientes!',bought:'Comprado! ✓',noItems:'Nenhum item disponível',
+  common:'COMUM',rare:'RARO',epic:'ÉPICO',legendary:'LENDÁRIO',
+  loggedAs:'Logado como',
+},
+en:{
+  play:'▶ PLAY',goPlay:'▶ PLAY',goCust:'✊ CUSTOMIZE',logout:'↩ LOGOUT',
+  reg:'✦ CREATE ACCOUNT',cfg:'⚙ SETTINGS',login:'LOGIN',register:'REGISTER',
+  confirm:'CONFIRM',back:'← BACK',start:'▶ START BATTLE',cust:'✊ CUSTOMIZE',
+  skin:'SKIN COLOR',cloth:'OUTFIT COLOR',hair:'HAIR COLOR',hairSt:'HAIR STYLE',
+  settings:'SETTINGS',lang:'LANGUAGE',theme:'THEME',keys:'KEYBOARD CONTROLS',
+  keyHint:'Click a button then press desired key',saveCfg:'✓ SAVE AND CLOSE',
+  phase:'PHASE',enemies:'ENEMIES',pause:'❚❚ PAUSE',resume:'▶ CONTINUE',quit:'✕ QUIT',
+  cfgPause:'⚙ SETTINGS',
+  upg:'⬆ UPGRADE',upgSub:'Phase cleared! Choose an upgrade:',
+  shop:'🏪 SHOP',shSub:'Buy ultra-upgrades with your coins:',shCoins:'COINS',skip:'Skip shop →',
+  go:'GAME OVER',retry:'↺ TRY AGAIN',menu:'← MENU',hp:'HP',preview:'LIVE PREVIEW',
+  spd:'SPEED',atk:'ATTACK',maxhp:'MAX HP',
+  spdD:'+15% speed',atkD:'+25% damage',hpD:'+30 max HP + heal',
+  namePh:'WARRIOR NAME',passPh:'PASSWORD',
+  eN:'Invalid name (3-20 chars)',eP:'Invalid password (min 4)',
+  eEx:'Name already taken',eNF:'Account not found',eWP:'Wrong password',
+  okC:'Account created! Welcome!',okL:'Welcome back!',
+  kUp:'MOVE ↑',kDn:'MOVE ↓',kLt:'MOVE ←',kRt:'MOVE →',kAtk:'ATTACK',kDash:'DASH',kPause:'PAUSE',
+  sPh:'Phase',sKills:'Enemies defeated',sCoins:'Coins collected',
+  noCoins:'Not enough coins!',bought:'Purchased! ✓',noItems:'No items available',
+  common:'COMMON',rare:'RARE',epic:'EPIC',legendary:'LEGENDARY',
+  loggedAs:'Logged in as',
+}};
+let lang=localStorage.getItem('bh_lang')||'pt';
+const t=k=>TX[lang][k]||k;
+
+// ── THEME ────────────────────────────────────────────
+let theme=localStorage.getItem('bh_theme')||'dark';
+function applyTheme(){
+  document.body.classList.toggle('day',theme==='day');
+  document.getElementById('thDark').classList.toggle('on',theme==='dark');
+  document.getElementById('thDay').classList.toggle('on',theme==='day');
+}
+function setTheme(v){theme=v;localStorage.setItem('bh_theme',v);applyTheme();}
+
+// ── DB ───────────────────────────────────────────────
+const DB='bh4';
+const ldb=()=>JSON.parse(localStorage.getItem(DB)||'{}');
+const sdb=d=>localStorage.setItem(DB,JSON.stringify(d));
+let cu=null; // current user {id, name, save}
+let authMode='login';
+function saveProg(){
+  if(!cu)return;
+  const d=ldb();
+  if(d[cu.id]){d[cu.id].save=cu.save;d[cu.id].cust=JSON.parse(JSON.stringify(custom));sdb(d);}
+}
+
+// ── KEY BINDINGS ─────────────────────────────────────
+const DK={up:'KeyW',dn:'KeyS',lt:'KeyA',rt:'KeyD',atk:'Space',dash:'ShiftLeft',pause:'Escape'};
+let KB=JSON.parse(localStorage.getItem('bh_kb')||JSON.stringify(DK));
+let listenK=null;
+const skb=()=>localStorage.setItem('bh_kb',JSON.stringify(KB));
+
+// ── CANVAS ───────────────────────────────────────────
+const gc=document.getElementById('gc');
+const ctx=gc.getContext('2d');
+const mc=document.getElementById('minimap');
+const mctx=mc.getContext('2d');
+const pc=document.getElementById('prevCanvas');
+const pctx=pc.getContext('2d');
+let W=800,H=600;
+function resize(){W=gc.width=window.innerWidth;H=gc.height=window.innerHeight;}
+window.addEventListener('resize',resize);
+
+// ── CUSTOMIZATION ────────────────────────────────────
+const SKINS=['#f5cba7','#d4a574','#c68642','#8d5524','#4a2910','#fde3c8'];
+const CLOTHS=['#e63946','#4cc9f0','#2dc653','#ffd60a','#ff6b35','#9b5de5','#e0e0e0','#1a1a2e'];
+const HAIRS=['#1a0a00','#5a3010','#c68642','#ffd60a','#e63946','#4cc9f0','#e0e0e0','#9b5de5'];
+const HSTYLES=['normal','long','mohawk','bald'];
+let custom={skin:SKINS[0],cloth:CLOTHS[0],hair:HAIRS[0],style:'normal'};
+
+// Live preview animation
+let prevF=0,prevAid=null;
+function startPrev(){
+  if(prevAid)return;
+  (function lp(){prevF++;drawPrev();prevAid=requestAnimationFrame(lp);})();
+}
+function stopPrev(){if(prevAid){cancelAnimationFrame(prevAid);prevAid=null;}}
+
+function buildCustUI(){
+  // Color swatches helper
+  var mk=function(list,field,elId){
+    var el=document.getElementById(elId);el.innerHTML='';
+    for(var vi=0;vi<list.length;vi++){
+      var v=list[vi];
+      var s=document.createElement('div');
+      s.className='sw'+(custom[field]===v?' on':'');
+      s.style.background=v;
+      (function(val,sw,container,fld){
+        sw.onclick=function(){
+          custom[fld]=val;
+          var all=container.querySelectorAll('.sw');
+          for(var ai=0;ai<all.length;ai++)all[ai].classList.remove('on');
+          sw.classList.add('on');
+        };
+      })(v,s,el,field);
+      el.appendChild(s);
+    }
+  };
+  mk(SKINS,'skin','cSkin');
+  mk(CLOTHS,'cloth','cCloth');
+  mk(HAIRS,'hair','cHair');
+  // Hair styles — icon buttons using hsbtn class
+  var se=document.getElementById('cHairSt');se.innerHTML='';
+  var icons={normal:'〜',long:'↓',mohawk:'↑',bald:'○'};
+  for(var si=0;si<HSTYLES.length;si++){
+    var st=HSTYLES[si];
+    var s=document.createElement('div');
+    s.className='hsbtn'+(custom.style===st?' on':'');
+    s.title=st;
+    s.textContent=icons[st]||st[0].toUpperCase();
+    (function(style,btn,container){
+      btn.onclick=function(){
+        custom.style=style;
+        var all=container.querySelectorAll('.hsbtn');
+        for(var ai=0;ai<all.length;ai++)all[ai].classList.remove('on');
+        btn.classList.add('on');
+      };
+    })(st,s,se);
+    se.appendChild(s);
+  }
+}
+
+function drawPrev(){
+  var pw=130,ph=175;
+  // warm ground color
+  pctx.fillStyle=theme==='day'?'#c89060':'#2a1206';
+  pctx.fillRect(0,0,pw,ph);
+  // subtle floor stripe
+  pctx.fillStyle=theme==='day'?'#a87040':'#1e0e04';
+  pctx.fillRect(0,Math.floor(ph*.72),pw,ph);
+  // floor line
+  pctx.fillStyle=theme==='day'?'#7a4a20':'#4a2810';
+  pctx.fillRect(0,Math.floor(ph*.72),pw,3);
+  drawChar(pctx,pw/2,Math.floor(ph*.72),custom,false,false,prevF,1.35);
+}
+
+// ── DRAW BOSS ─────────────────────────────────────────
+function drawBoss(c,x,y,hp,mhp,ph,frm,atk,flip){
+  c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+  var sc=1.9; // big!
+  var wk=Math.sin(frm*.14)*8;
+  var bn='#ddd5c8',ac='#5a1a1a',ec='#ff2020';
+
+  // Eerie glow aura
+  var grad=c.createRadialGradient(0,-20*sc,10*sc,0,-20*sc,40*sc);
+  grad.addColorStop(0,'rgba(180,0,0,0.18)');
+  grad.addColorStop(1,'rgba(180,0,0,0)');
+  c.fillStyle=grad;c.beginPath();c.arc(0,-20*sc,40*sc,0,Math.PI*2);c.fill();
+
+  // Legs (bone)
+  var bLegs=[{lx:-5,d:1},{lx:5,d:-1}];
+  bLegs.forEach(function(leg){
+    c.save();c.translate(leg.lx*sc,0);c.rotate(leg.d*wk*Math.PI/180);
+    c.fillStyle=bn;c.fillRect(-3.5*sc,0,7*sc,16*sc);
+    c.fillStyle='#8b0000';c.fillRect(-4*sc,14*sc,8*sc,4*sc);// armored boots
+    c.restore();
+  });
+  // Spine
+  c.fillStyle=bn;c.fillRect(-3*sc,-18*sc,6*sc,19*sc);
+  for(var i=0;i<4;i++){c.fillStyle=bn;c.fillRect(-10*sc,(-16+i*4)*sc,7*sc,2*sc);c.fillRect(3*sc,(-16+i*4)*sc,7*sc,2*sc);}
+  // Heavy armor chest
+  c.fillStyle='#8b0000';c.fillRect(-11*sc,-20*sc,22*sc,18*sc);
+  c.fillStyle='#6b0000';c.fillRect(-8*sc,-18*sc,16*sc,12*sc);
+  c.fillStyle='rgba(255,100,100,.15)';c.fillRect(-8*sc,-18*sc,16*sc,4*sc);
+  // Shoulder pauldrons
+  [-12,12].forEach(function(ox){
+    c.fillStyle='#8b0000';c.beginPath();c.arc(ox*sc,-15*sc,7*sc,0,Math.PI*2);c.fill();
+    c.fillStyle='#6b0000';c.beginPath();c.arc(ox*sc,-15*sc,5*sc,0,Math.PI*2);c.fill();
+  });
+  // Arms with giant spiked weapons
+  var bArms=[{ax:-12,sd:'L'},{ax:12,sd:'R'}];
+  bArms.forEach(function(arm){
+    var d=arm.sd==='L'?1:-1;
+    var ar=atk?(arm.sd==='R'?40:-20):0;
+    c.save();c.translate(arm.ax*sc,-14*sc);c.rotate((d*wk+ar)*Math.PI/180);
+    c.fillStyle=bn;c.fillRect(-3*sc,0,6*sc,16*sc);
+    // Giant axe/club
+    c.fillStyle='#888';c.fillRect(-2.5*sc,16*sc,5*sc,28*sc);
+    c.fillStyle='#aaa';c.fillRect(-7*sc,18*sc,14*sc,5*sc);
+    c.fillRect(-7*sc,38*sc,14*sc,5*sc);
+    // Spikes
+    c.fillStyle='#ccc';
+    c.beginPath();c.moveTo(-7*sc,18*sc);c.lineTo(-12*sc,12*sc);c.lineTo(-7*sc,25*sc);c.fill();
+    c.beginPath();c.moveTo(7*sc,18*sc);c.lineTo(12*sc,12*sc);c.lineTo(7*sc,25*sc);c.fill();
+    c.restore();
+  });
+  // Giant skull
+  c.fillStyle=bn;c.beginPath();c.arc(0,-28*sc,12*sc,0,Math.PI*2);c.fill();
+  c.fillStyle='#b0a898';c.fillRect(-7*sc,-22*sc,14*sc,7*sc);
+  // Crown of spikes on skull
+  c.fillStyle='#8b0000';
+  for(var j=-2;j<=2;j++){
+    c.beginPath();c.moveTo((j*5-2)*sc,-40*sc);c.lineTo(j*5*sc,-52*sc);c.lineTo((j*5+2)*sc,-40*sc);c.fill();
+  }
+  c.fillStyle='#8b0000';c.beginPath();c.arc(0,-28*sc,12.5*sc,Math.PI,0);c.fill();
+  // Eyes — blazing red
+  c.fillStyle='#0a0a0a';
+  c.beginPath();c.ellipse(-4.5*sc,-29*sc,3*sc,2.5*sc,0,0,Math.PI*2);c.fill();
+  c.beginPath();c.ellipse(4.5*sc,-29*sc,3*sc,2.5*sc,0,0,Math.PI*2);c.fill();
+  c.fillStyle=ec;c.shadowBlur=16;c.shadowColor=ec;
+  c.beginPath();c.ellipse(-4.5*sc,-29*sc,2*sc,1.6*sc,0,0,Math.PI*2);c.fill();
+  c.beginPath();c.ellipse(4.5*sc,-29*sc,2*sc,1.6*sc,0,0,Math.PI*2);c.fill();
+  c.shadowBlur=0;
+
+  // Pulsing red HP aura when low
+  if(hp/mhp<0.3){
+    c.globalAlpha=0.2+0.15*Math.sin(frm*.3);
+    c.strokeStyle='#ff2020';c.lineWidth=4*sc;
+    c.beginPath();c.arc(0,-20*sc,28*sc,0,Math.PI*2);c.stroke();
+    c.globalAlpha=1;
+  }
+  c.restore();
+}
+
+// ── DRAW CHARACTER ────────────────────────────────────
+function drawChar(c,x,y,cu2,flip,atk,frm,sc){
+  if(sc===undefined)sc=1;
+  c.save();c.translate(x,y);
+  if(flip)c.scale(-1,1);
+  const a=atk?Math.abs(Math.sin(frm*.5))*5:0;
+  const wk=atk?0:Math.sin(frm*.12)*6;
+  // shadow
+  c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(0,1,13*sc,4*sc,0,0,Math.PI*2);c.fill();
+  const by=-16*sc;
+  // torso
+  c.fillStyle=cu2.cloth;c.fillRect(-7*sc,by-14*sc,14*sc,18*sc);
+  c.fillStyle='rgba(0,0,0,.28)';c.fillRect(-7*sc,by+2*sc,14*sc,2*sc);
+  // legs — avoid negative-number destructuring syntax
+  var legs=[{lx:-4,d:1},{lx:4,d:-1}];
+  legs.forEach(function(leg){
+    c.save();c.translate(leg.lx*sc,by+4*sc);c.rotate(leg.d*wk*Math.PI/180);
+    c.fillStyle=cu2.cloth;c.fillRect(-3*sc,0,6*sc,13*sc);
+    c.fillStyle='#181818';c.fillRect(-3*sc,12*sc,7*sc,4*sc);
+    c.restore();
+  });
+  // arms
+  const as2=Math.sin(frm*.12)*10;
+  var arms=[{ax:-9,sd:'L'},{ax:9,sd:'R'}];
+  arms.forEach(function(arm){
+    var d=arm.sd==='L'?1:-1;
+    var ar=atk?(arm.sd==='R'?34:-14):0;
+    c.save();c.translate(arm.ax*sc,by-8*sc);c.rotate((d*as2+ar)*Math.PI/180);
+    c.fillStyle=cu2.cloth;c.fillRect(arm.sd==='L'?-5*sc:-1*sc,0,5*sc,12*sc);
+    c.fillStyle=cu2.skin;c.beginPath();
+    c.arc(arm.sd==='L'?-1.5*sc:1.5*sc,(arm.sd==='R'?(12+a):12)*sc,4*sc,0,Math.PI*2);c.fill();
+    c.restore();
+  });
+  // head
+  c.fillStyle=cu2.skin;c.beginPath();c.arc(0,by-18*sc,9*sc,0,Math.PI*2);c.fill();
+  c.fillRect(-3*sc,by-11*sc,6*sc,4*sc);
+  // hair
+  if(cu2.style!=='bald'){
+    c.fillStyle=cu2.hair;
+    if(cu2.style==='normal'){c.beginPath();c.arc(0,by-18*sc,9*sc,Math.PI,0);c.fill();}
+    else if(cu2.style==='long'){c.beginPath();c.arc(0,by-18*sc,9*sc,Math.PI,0);c.fill();c.fillRect(-9*sc,by-18*sc,4*sc,14*sc);}
+    else if(cu2.style==='mohawk'){c.beginPath();c.moveTo(-3*sc,by-25*sc);c.lineTo(0,by-37*sc);c.lineTo(3*sc,by-25*sc);c.fill();}
+  }
+  // eyes
+  c.fillStyle='#111';
+  c.beginPath();c.arc(-3*sc,by-19*sc,1.5*sc,0,Math.PI*2);c.fill();
+  c.beginPath();c.arc(3*sc,by-19*sc,1.5*sc,0,Math.PI*2);c.fill();
+  c.fillStyle='rgba(255,255,255,.7)';
+  c.beginPath();c.arc(-2.3*sc,by-19.6*sc,.7*sc,0,Math.PI*2);c.fill();
+  c.beginPath();c.arc(3.7*sc,by-19.6*sc,.7*sc,0,Math.PI*2);c.fill();
+  c.restore();
+}
+
+// ── DRAW SKELETON ─────────────────────────────────────
+function drawSkel(c,x,y,type,hp,mhp,ph,frm,atk,flip){
+  c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+  const sc=type==='tank'?1.28:type==='ninja'?.84:1.0;
+  const wk=Math.sin(frm*.18)*7;
+  const alv=Math.min(ph-1,4);
+  // HP bar (unflipped)
+  c.save();if(flip)c.scale(-1,1);
+  const bw=30*sc;
+  c.fillStyle='#252525';c.fillRect(-bw/2,-41*sc-5,bw,4);
+  const hr=Math.max(0,hp/mhp);
+  c.fillStyle=hr>.5?'#2dc653':hr>.25?'#ffd60a':'#e63946';
+  c.fillRect(-bw/2,-41*sc-5,bw*hr,4);
+  c.restore();
+  const bn='#ddd5c8';
+  const ac=type==='tank'?'#7a6040':type==='ninja'?'#2a1a50':'#585858';
+  // legs
+  var skelLegs=[{lx:-4,d:1},{lx:4,d:-1}];
+  skelLegs.forEach(function(leg){
+    c.save();c.translate(leg.lx*sc,0);c.rotate(leg.d*wk*Math.PI/180);
+    c.fillStyle=bn;c.fillRect(-2.5*sc,0,5*sc,14*sc);
+    c.fillStyle=bn;c.fillRect(leg.lx>0?-1*sc:-5*sc,13*sc,6*sc,3*sc);
+    c.restore();
+  });
+  // spine + ribs
+  c.fillStyle=bn;c.fillRect(-2.5*sc,-16*sc,5*sc,17*sc);
+  for(var i=0;i<3;i++){c.fillStyle=bn;c.fillRect(-8*sc,(-14+i*4)*sc,5*sc,2*sc);c.fillRect(3*sc,(-14+i*4)*sc,5*sc,2*sc);}
+  if(alv>=1){c.fillStyle=ac;c.fillRect(-8.5*sc,-17*sc,17*sc,14*sc);c.fillStyle='rgba(0,0,0,.22)';c.fillRect(-6*sc,-15*sc,12*sc,8*sc);}
+  // arms
+  var skelArms=[{ax:-9,sd:'L'},{ax:9,sd:'R'}];
+  skelArms.forEach(function(arm){
+    var d=arm.sd==='L'?1:-1;
+    var ar=atk?(arm.sd==='R'?34:-14):0;
+    c.save();c.translate(arm.ax*sc,-13*sc);c.rotate((d*wk+ar)*Math.PI/180);
+    c.fillStyle=bn;c.fillRect(-2.5*sc,0,5*sc,14*sc);
+    if(alv>=2&&arm.sd==='R'){
+      if(type==='ninja'){c.fillStyle='#9b5de5';c.fillRect(-1.5*sc,13*sc,3*sc,20*sc);}
+      else if(type==='tank'){c.fillStyle='#bbb';c.fillRect(-2*sc,13*sc,4*sc,24*sc);c.fillStyle='#999';c.fillRect(-5*sc,16*sc,10*sc,3*sc);}
+      else{c.fillStyle=bn;c.fillRect(-3*sc,13*sc,6*sc,4*sc);}
+    }else{c.fillStyle=bn;c.fillRect(-3*sc,13*sc,6*sc,4*sc);}
+    c.restore();
+  });
+  // shoulders
+  if(alv>=2){[-10,10].forEach(function(ox){c.fillStyle=ac;c.beginPath();c.arc(ox*sc,-14*sc,5.5*sc,0,Math.PI*2);c.fill();});}
+  // skull
+  c.fillStyle=bn;c.beginPath();c.arc(0,-26*sc,9*sc,0,Math.PI*2);c.fill();
+  c.fillStyle='#c0b8a8';c.fillRect(-5.5*sc,-22*sc,11*sc,6*sc);
+  c.fillStyle='#0a0a0a';
+  c.beginPath();c.ellipse(-3.5*sc,-27*sc,2.5*sc,2*sc,0,0,Math.PI*2);c.fill();
+  c.beginPath();c.ellipse(3.5*sc,-27*sc,2.5*sc,2*sc,0,0,Math.PI*2);c.fill();
+  const ec=type==='tank'?'#ff3333':type==='ninja'?'#bb66ff':'#33ff88';
+  c.fillStyle=ec;c.shadowBlur=8;c.shadowColor=ec;
+  c.beginPath();c.ellipse(-3.5*sc,-27*sc,1.4*sc,1.1*sc,0,0,Math.PI*2);c.fill();
+  c.beginPath();c.ellipse(3.5*sc,-27*sc,1.4*sc,1.1*sc,0,0,Math.PI*2);c.fill();
+  c.shadowBlur=0;
+  // helmet
+  if(alv>=3){c.fillStyle=ac;c.beginPath();c.arc(0,-26*sc,10*sc,Math.PI,0);c.fill();
+    if(type==='tank')c.fillRect(-11*sc,-28*sc,22*sc,4*sc);
+    if(type==='ninja'){c.fillStyle='#1a0a3e';c.fillRect(-10*sc,-26*sc,20*sc,8*sc);c.fillStyle=ec;c.fillRect(-6*sc,-24*sc,12*sc,2*sc);}
+  }
+  // crown
+  if(alv>=4){
+    if(type==='tank'){c.fillStyle=ac;for(var j=-1;j<=1;j++)c.fillRect((j*5-1)*sc,-36*sc,3*sc,10*sc);}
+    else{c.fillStyle='#ffd60a';c.beginPath();c.arc(0,-36*sc,4*sc,0,Math.PI*2);c.fill();}
+  }
+  c.restore();
+}
+
+// ── GAME STATE ────────────────────────────────────────
+let running=false,paused=false,aid=null;
+const PBASE={maxHp:100,spd:180,dmg:20,rad:14};
+let AW=1200,AH=800,TILE=40;
+let tiles=[],camX=0,camY=0;
+let pl={},enemies=[],parts=[],floats=[];
+let phase=1,kills=0,totalE=0,coins=0,totalCoins=0;
+let plFrm=0,plAtkT=0,plDashT=0,plDashCD=0,plInv=0,plAtking=false;
+let dashCharges=1,dashLeft=1;
+const ATKCD=.4,DASHT=.18,DASHCD=1.0,DASHSPD=460;
+let bonus={range:1,regen:0,coinMul:1,dashSpd:1};
+let boughtIds=new Set();
+let shopPool=[];
+let isBossPhase=false;   // true when current phase is a boss phase (multiple of 10)
+let bossDefeated=false;  // true after defeating this phase's boss
+let bossKilledCount=0;   // total bosses defeated (for shop filter)
+
+// ── SHOP CATALOGUE ────────────────────────────────────
+const CATALOGUE=[
+  {id:'glasses',ic:'🥽',n:{pt:'Óculos Tático',en:'Tactical Goggles'},d:{pt:'+8% alcance dos socos',en:'+8% punch range'},price:8,rar:'common',fn:()=>{bonus.range*=1.08;}},
+  {id:'gloves',ic:'🥊',n:{pt:'Luvas de Boxe',en:'Boxing Gloves'},d:{pt:'+15% dano',en:'+15% damage'},price:12,rar:'common',fn:()=>{pl.dmg=Math.floor(pl.dmg*1.15);}},
+  {id:'boots',ic:'👟',n:{pt:'Tênis Rocket',en:'Rocket Sneakers'},d:{pt:'+12% velocidade',en:'+12% speed'},price:10,rar:'common',fn:()=>{pl.spd*=1.12;}},
+  {id:'headband',ic:'🎽',n:{pt:'Faixa Ninja',en:'Ninja Headband'},d:{pt:'+10% alcance + vel dash',en:'+10% range + dash spd'},price:16,rar:'rare',fn:()=>{bonus.range*=1.10;bonus.dashSpd*=1.2;}},
+  {id:'belt',ic:'🔱',n:{pt:'Cinto Campeão',en:'Champion Belt'},d:{pt:'+40 vida máx',en:'+40 max HP'},price:14,rar:'rare',fn:()=>{pl.maxHp+=40;pl.hp=Math.min(pl.hp+40,pl.maxHp);updHP();}},
+  {id:'magnet',ic:'🧲',n:{pt:'Ímã de Moedas',en:'Coin Magnet'},d:{pt:'+50% moedas dropadas',en:'+50% coin drops'},price:15,rar:'rare',fn:()=>{bonus.coinMul*=1.5;}},
+  {id:'ring',ic:'💍',n:{pt:'Anel de Ferro',en:'Iron Ring'},d:{pt:'+20% dano + 6% alcance',en:'+20% dmg +6% range'},price:22,rar:'epic',fn:()=>{pl.dmg=Math.floor(pl.dmg*1.20);bonus.range*=1.06;}},
+  {id:'cape',ic:'🦸',n:{pt:'Capa Guerreiro',en:'Warrior Cape'},d:{pt:'+25 HP + +10% vel',en:'+25 HP + +10% spd'},price:24,rar:'epic',fn:()=>{pl.maxHp+=25;pl.hp=Math.min(pl.hp+25,pl.maxHp);pl.spd*=1.10;updHP();}},
+  {id:'amulet',ic:'🔮',n:{pt:'Amuleto Sombrio',en:'Shadow Amulet'},d:{pt:'2 cargas de dash',en:'2 dash charges'},price:28,rar:'epic',fn:()=>{dashCharges=2;dashLeft=Math.min(dashLeft+1,2);}},
+  {id:'phoenix',ic:'🔥',n:{pt:'Essência Fênix',en:'Phoenix Essence'},d:{pt:'Regenera 2 HP/seg',en:'Regen 2 HP/sec'},price:32,rar:'epic',fn:()=>{bonus.regen+=2;}},
+  {id:'crown',ic:'👑',n:{pt:'Coroa do Rei',en:"King's Crown"},d:{pt:'+30% a tudo',en:'+30% everything'},price:50,rar:'legendary',fn:()=>{pl.spd*=1.3;pl.dmg=Math.floor(pl.dmg*1.3);pl.maxHp+=50;pl.hp=Math.min(pl.hp+50,pl.maxHp);updHP();}},
+  {id:'dragonf',ic:'🐉',n:{pt:'Soco do Dragão',en:'Dragon Fist'},d:{pt:'+50% dano + 25% alcance',en:'+50% dmg +25% range'},price:46,rar:'legendary',fn:()=>{pl.dmg=Math.floor(pl.dmg*1.5);bonus.range*=1.25;}},
+];
+function rollShop(){
+  // Base slots: 3, +1 every 15 phases
+  var baseSlots=3+Math.floor((phase-1)/15);
+  var maxSlots=Math.min(baseSlots,CATALOGUE.length);
+
+  var avail;
+  if(bossDefeated){
+    // After boss: only epic and legendary
+    avail=CATALOGUE.filter(function(i){return !boughtIds.has(i.id)&&(i.rar==='epic'||i.rar==='legendary');});
+  }else{
+    avail=CATALOGUE.filter(function(i){return !boughtIds.has(i.id);});
+  }
+  avail.sort(function(){return Math.random()-.5;});
+  shopPool=avail.slice(0,Math.min(maxSlots,avail.length));
+}
+
+// ── ARENA ─────────────────────────────────────────────
+function arenaSize(){const tier=Math.floor((phase-1)/5);return{w:1200+tier*300,h:800+tier*200};}
+function buildArena(){
+  var sz=arenaSize();AW=sz.w;AH=sz.h;
+  var cols=Math.ceil(sz.w/TILE),rows=Math.ceil(sz.h/TILE);
+  tiles=[];
+  for(let r=0;r<rows;r++){
+    tiles[r]=[];
+    for(let c=0;c<cols;c++)
+      tiles[r][c]=(r===0||r===rows-1||c===0||c===cols-1)?1:0;
+  }
+}
+function clamp(obj){
+  var r=obj.rad||12;
+  var sz=arenaSize();
+  obj.x=Math.max(r+2,Math.min(sz.w-r-2,obj.x));
+  obj.y=Math.max(r+2,Math.min(sz.h-r-2,obj.y));
+}
+
+// ── ENEMIES ───────────────────────────────────────────
+const ET={normal:{hp:60,spd:70,dmg:12,rad:14},tank:{hp:140,spd:45,dmg:20,rad:18},ninja:{hp:35,spd:130,dmg:22,rad:10}};
+function mkEnemy(type,ph){
+  const b=ET[type],sc=1+(ph-1)*.22;
+  return{type,mhp:Math.floor(b.hp*sc),hp:Math.floor(b.hp*sc),spd:b.spd*(1+(ph-1)*.07),dmg:Math.floor(b.dmg*sc),rad:b.rad,
+    x:0,y:0,vx:0,vy:0,frm:0,flip:false,atking:false,atkCD:0,hitCD:0};
+}
+function spawnEnemies(){
+  enemies=[];
+  isBossPhase=(phase%10===0);
+  bossDefeated=false;
+
+  if(isBossPhase){
+    // Boss phase: 1 boss + a few minions
+    var boss=mkBoss(phase);
+    boss.x=AW/2;boss.y=AH/3;
+    enemies.push(boss);
+    // 2 normal minions flanking the boss
+    var m1=mkEnemy('normal',phase);m1.x=AW/2-120;m1.y=AH/3;enemies.push(m1);
+    var m2=mkEnemy('normal',phase);m2.x=AW/2+120;m2.y=AH/3;enemies.push(m2);
+    totalE=enemies.length;kills=0;
+    // Show boss bar
+    updBossBar(boss);
+    document.getElementById('bossBar').classList.add('on');
+  }else{
+    document.getElementById('bossBar').classList.remove('on');
+    var n=4+phase*2;totalE=n;kills=0;
+    for(var i=0;i<n;i++){
+      var r=Math.random(),type=r<.2?'tank':r<.45?'ninja':'normal';
+      var e=mkEnemy(type,phase);var att=0;
+      do{e.x=80+Math.random()*(AW-160);e.y=80+Math.random()*(AH-160);att++;}
+      while(dst(e.x,e.y,pl.x,pl.y)<220&&att<40);
+      enemies.push(e);
+    }
+  }
+  updKill();
+}
+
+function mkBoss(ph){
+  // Boss: double damage of ninja, double HP of tank
+  var ninjaBase=ET['ninja'],tankBase=ET['tank'];
+  var sc=1+(ph-1)*.22;
+  var bossHp=Math.floor(tankBase.hp*sc*2);
+  var bossDmg=Math.floor(ninjaBase.dmg*sc*2);
+  return{
+    type:'boss',mhp:bossHp,hp:bossHp,spd:60*(1+(ph-1)*.05),
+    dmg:bossDmg,rad:28,
+    x:0,y:0,vx:0,vy:0,frm:0,flip:false,
+    atking:false,atkCD:0,hitCD:0,
+    isBoss:true
+  };
+}
+
+function updBossBar(boss){
+  if(!boss||!boss.isBoss)return;
+  var pct=Math.max(0,boss.hp/boss.mhp)*100;
+  document.getElementById('bossBarFill').style.width=pct+'%';
+  document.getElementById('bossBarTxt').textContent=Math.ceil(boss.hp)+' / '+boss.mhp;
+  var label=lang==='pt'?'💀 CHEFÃO — FASE '+phase:'💀 BOSS — PHASE '+phase;
+  document.getElementById('bossName').textContent=label;
+}
+
+// ── INPUT ─────────────────────────────────────────────
+const ks={};
+document.addEventListener('keydown',e=>{
+  if(listenK){KB[listenK]=e.code;skb();buildKeyUI();listenK=null;document.querySelectorAll('.keybtn').forEach(b=>b.classList.remove('listen'));return;}
+  ks[e.code]=true;
+  if(!paused&&running&&e.code===KB.atk)tryAtk();
+  if(!paused&&running&&e.code===KB.dash)tryDash();
+  if(running&&e.code===KB.pause)togglePause();
+});
+document.addEventListener('keyup',e=>{ks[e.code]=false;});
+gc.addEventListener('click',()=>{if(!running||paused)return;tryAtk();});
+
+// ── JOYSTICK ──────────────────────────────────────────
+let js={on:false,sx:0,sy:0,dx:0,dy:0};
+const jz=document.getElementById('jzone'),jd=document.getElementById('jdot');
+const jS=e=>{const t2=e.touches?e.touches[0]:e;js={on:true,sx:t2.clientX,sy:t2.clientY,dx:0,dy:0};e.preventDefault();};
+const jM=e=>{if(!js.on)return;const t2=e.touches?e.touches[0]:e;
+  const dx=t2.clientX-js.sx,dy=t2.clientY-js.sy;
+  const r=Math.min(Math.sqrt(dx*dx+dy*dy),40),a=Math.atan2(dy,dx);
+  js.dx=Math.cos(a)*(r/40);js.dy=Math.sin(a)*(r/40);
+  jd.style.transform=`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px)`;e.preventDefault();};
+const jE=function(e){js.on=false;js.dx=0;js.dy=0;jd.style.transform='';e.preventDefault();};
+jz.addEventListener('touchstart',jS,{passive:false});
+jz.addEventListener('touchmove',jM,{passive:false});
+jz.addEventListener('touchend',jE,{passive:false});
+document.getElementById('bAtk').addEventListener('touchstart',e=>{tryAtk();e.preventDefault();},{passive:false});
+document.getElementById('bDash').addEventListener('touchstart',e=>{tryDash();e.preventDefault();},{passive:false});
+document.getElementById('bAtk').addEventListener('click',tryAtk);
+document.getElementById('bDash').addEventListener('click',tryDash);
+
+// ── COMBAT ────────────────────────────────────────────
+function tryAtk(){
+  if(!running||paused||plAtkT>0)return;
+  plAtkT=ATKCD;plAtking=true;
+  const range=(55+pl.rad)*bonus.range;
+  let best=null,bd=Infinity;
+  enemies.forEach(e=>{const d=dst(pl.x,pl.y,e.x,e.y);if(d<range+e.rad&&d<bd){bd=d;best=e;}});
+  if(best){
+    best.hp-=pl.dmg;best.hitCD=.18;
+    const a=Math.atan2(best.y-pl.y,best.x-pl.x);
+    best.vx+=Math.cos(a)*200;best.vy+=Math.sin(a)*200;
+    spawnP(best.x,best.y,8,'#fff');addF(best.x,best.y,'-'+pl.dmg,'#fff');
+    if(best.isBoss)updBossBar(best);
+    if(best.hp<=0)killE(best);
+  }else spawnP(pl.x+(pl.flip?-32:32),pl.y-10,4,'#ffd60a');
+}
+function tryDash(){
+  if(!running||paused||plDashT>0||(dashLeft<=0&&plDashCD>0))return;
+  dashLeft=Math.max(0,dashLeft-1);plDashT=DASHT;
+  if(dashLeft===0)plDashCD=DASHCD;
+  plInv=DASHT+.12;spawnP(pl.x,pl.y,6,'#4cc9f0');
+}
+function killE(e){
+  enemies.splice(enemies.indexOf(e),1);kills++;
+  spawnP(e.x,e.y,14,'#ffd60a');
+  if(e.isBoss){
+    spawnP(e.x,e.y,30,'#ff4444');
+    spawnP(e.x,e.y,20,'#ffd60a');
+    addF(e.x,e.y,'BOSS DERROTADO!','#ff4444');
+    bossDefeated=true;
+    bossKilledCount++;
+    document.getElementById('bossBar').classList.remove('on');
+  }else{
+    addF(e.x,e.y,'MORTO!','#ffd60a');
+  }
+  dropCoin(e.x,e.y);updKill();saveProg();
+  if(kills>=totalE)setTimeout(showUpgrade,700);
+}
+function dropCoin(x,y){
+  if(Math.random()<.30){
+    const v=Math.max(1,Math.floor((1+Math.random()*2)*bonus.coinMul));
+    coins+=v;totalCoins+=v;updCoin();addF(x,y,'🪙+'+v,'#ffd60a');
+  }
+}
+function dst(ax,ay,bx,by){return Math.sqrt((ax-bx)**2+(ay-by)**2);}
+function spawnP(x,y,n,col){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*90;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col,r:2+Math.random()*3});}}
+function addF(x,y,txt,col){floats.push({x,y,txt,col,l:1.4,vy:-32});}
+
+// ── GAME LOOP ─────────────────────────────────────────
+let lt=0;
+function loop(ts){
+  if(!running)return;
+  aid=requestAnimationFrame(loop);
+  const dt=Math.min((ts-lt)/1000,.05);lt=ts;
+  if(!paused)update(dt);
+  render();
+}
+function update(dt){
+  plFrm+=dt*60;
+  if(bonus.regen>0){pl.hp=Math.min(pl.maxHp,pl.hp+bonus.regen*dt);updHP();}
+  if(dashLeft<dashCharges&&plDashCD<=0)dashLeft=dashCharges;
+
+  let dx=0,dy=0;
+  if(js.on){dx=js.dx;dy=js.dy;}
+  else{
+    if(ks[KB.up]||ks['ArrowUp'])dy-=1;if(ks[KB.dn]||ks['ArrowDown'])dy+=1;
+    if(ks[KB.lt]||ks['ArrowLeft'])dx-=1;if(ks[KB.rt]||ks['ArrowRight'])dx+=1;
+  }
+  const ln=Math.sqrt(dx*dx+dy*dy);if(ln>0){dx/=ln;dy/=ln;}
+  if(Math.abs(dx)>.01)pl.flip=dx<0;
+
+  let spd=pl.spd;
+  if(plDashT>0){spd=DASHSPD*bonus.dashSpd;plDashT-=dt;}
+  if(plDashCD>0)plDashCD-=dt;
+  if(plInv>0)plInv-=dt;
+  if(plAtkT>0){plAtkT-=dt;if(plAtkT<=0)plAtking=false;}
+
+  pl.x+=dx*spd*dt;pl.y+=dy*spd*dt;clamp(pl);
+  camX=Math.max(0,Math.min(pl.x-W/2,AW-W));
+  camY=Math.max(0,Math.min(pl.y-H/2,AH-H));
+
+  enemies.forEach(function(e){
+    e.frm+=dt*60;
+    if(e.atkCD>0)e.atkCD-=dt;if(e.hitCD>0)e.hitCD-=dt;
+    var ex2=pl.x-e.x,ey2=pl.y-e.y,ed=Math.sqrt(ex2*ex2+ey2*ey2),stop=e.rad+pl.rad+8;
+    if(ed>stop){e.vx+=ex2/ed*e.spd*5*dt;e.vy+=ey2/ed*e.spd*5*dt;}
+    e.vx*=1-7*dt;e.vy*=1-7*dt;
+    var sv=Math.sqrt(e.vx*e.vx+e.vy*e.vy);if(sv>e.spd*1.5){e.vx*=e.spd*1.5/sv;e.vy*=e.spd*1.5/sv;}
+    if(Math.abs(e.vx)>.1)e.flip=e.vx<0;
+    e.x+=e.vx*dt;e.y+=e.vy*dt;clamp(e);
+    if(ed<stop&&e.atkCD<=0){
+      e.atkCD=e.isBoss?0.6:e.type==='ninja'?0.7:1.1;
+      e.atking=true;
+      (function(en){setTimeout(function(){if(en)en.atking=false;},270);})(e);
+      if(plInv<=0){
+        pl.hp-=e.dmg;plInv=.25;
+        spawnP(pl.x,pl.y,e.isBoss?10:5,'#e63946');
+        addF(pl.x,pl.y-18,'-'+e.dmg,e.isBoss?'#ff4444':'#e63946');
+        updHP();if(pl.hp<=0){pl.hp=0;updHP();gameOver();}
+      }
+    }
+    enemies.forEach(function(o){
+      if(o===e)return;
+      var ddx=e.x-o.x,ddy=e.y-o.y,dd=Math.sqrt(ddx*ddx+ddy*ddy),md=e.rad+o.rad;
+      if(dd<md&&dd>0){var p=(md-dd)/2;e.x+=ddx/dd*p;e.y+=ddy/dd*p;o.x-=ddx/dd*p;o.y-=ddy/dd*p;}
+    });
+  });
+  parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt;p.vx*=1-4*dt;p.vy*=1-4*dt;p.l-=dt*1.6;});
+  parts=parts.filter(p=>p.l>0);
+  floats.forEach(f=>{f.y+=f.vy*dt;f.l-=dt;});
+  floats=floats.filter(f=>f.l>0);
+}
+
+// ── RENDER ────────────────────────────────────────────
+function render(){
+  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-camX,-camY);
+  const sc2=Math.max(0,Math.floor(camX/TILE)),ec2=Math.min((tiles[0]?tiles[0].length:0),Math.ceil((camX+W)/TILE)+1);
+  const sr=Math.max(0,Math.floor(camY/TILE)),er=Math.min(tiles.length,Math.ceil((camY+H)/TILE)+1);
+  for(let r=sr;r<er;r++)for(let c=sc2;c<ec2;c++){
+    if(!tiles[r])continue;
+    const tx=c*TILE,ty=r*TILE;
+    if(tiles[r][c]===1){
+      ctx.fillStyle='#2a2520';ctx.fillRect(tx,ty,TILE,TILE);
+      ctx.fillStyle='#3a3530';ctx.fillRect(tx,ty,TILE,5);
+      ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(tx,ty+5,TILE,TILE-5);
+    }else{
+      ctx.fillStyle=theme==='day'?((r+c)%2?'#88a8be':'#80a0b6'):(r+c)%2?'#191919':'#1c1c1c';
+      ctx.fillRect(tx,ty,TILE,TILE);
+      ctx.strokeStyle='rgba(255,255,255,.022)';ctx.lineWidth=1;ctx.strokeRect(tx,ty,TILE,TILE);
+    }
+  }
+  enemies.forEach(e=>{ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(e.x,e.y,e.rad*.8,e.rad*.28,0,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(pl.x,pl.y,14,5,0,0,Math.PI*2);ctx.fill();
+  if(plDashT>0){ctx.globalAlpha=.28;drawChar(ctx,pl.x,pl.y,custom,pl.flip,false,plFrm);ctx.globalAlpha=1;}
+  if(plAtking){const ef=(55+pl.rad)*bonus.range;ctx.strokeStyle='rgba(255,215,10,.22)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(pl.x,pl.y,ef,0,Math.PI*2);ctx.stroke();}
+  enemies.forEach(function(e){
+    if(e.hitCD>0)ctx.globalAlpha=.5+.5*Math.sin(Date.now()*.05);
+    if(e.isBoss){
+      drawBoss(ctx,e.x,e.y,e.hp,e.mhp,phase,e.frm,e.atking,e.flip);
+    }else{
+      drawSkel(ctx,e.x,e.y,e.type,e.hp,e.mhp,phase,e.frm,e.atking,e.flip);
+    }
+    ctx.globalAlpha=1;
+  });
+  if(plInv>0&&Math.floor(Date.now()/80)%2===0)ctx.globalAlpha=.44;
+  drawChar(ctx,pl.x,pl.y,custom,pl.flip,plAtking,plFrm);ctx.globalAlpha=1;
+  parts.forEach(p=>{ctx.globalAlpha=p.l;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.l,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+  floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.l*1.5);ctx.fillStyle=f.col;
+    ctx.font=`bold ${f.txt.length>5?12:17}px "Bebas Neue"`;ctx.textAlign='center';ctx.fillText(f.txt,f.x,f.y);});
+  ctx.globalAlpha=1;ctx.textAlign='left';ctx.restore();
+  // minimap hidden — no render needed
+}
+function renderMini(){/* minimap disabled */}
+
+// ── HUD UPDATES ───────────────────────────────────────
+function updHP(){
+  const p=Math.max(0,pl.hp/pl.maxHp)*100;
+  document.getElementById('hpFill').style.width=p+'%';
+  document.getElementById('hpTxt').textContent=Math.ceil(pl.hp)+'/'+pl.maxHp;
+}
+function updKill(){
+  const el=document.getElementById('killHud');
+  el.textContent=kills+' / '+totalE+' '+t('enemies');
+}
+function updPhase(){document.getElementById('phaseHud').textContent=t('phase')+' '+phase;}
+function updCoin(){
+  document.getElementById('coinNum').textContent=coins;
+  document.getElementById('shCoins').textContent='🪙 '+coins+' '+t('shCoins');
+}
+
+// ── UPGRADE → SHOP ────────────────────────────────────
+function showUpgrade(){
+  if(!running)return;
+  paused=true;
+  var mult=bossDefeated?2:1; // double upgrades after boss
+  var upgrades=[
+    {ic:'💨',n:t('spd'),d:(bossDefeated?'2x ':'')+t('spdD'),fn:function(){pl.spd*=(1+(0.15*mult));}},
+    {ic:'👊',n:t('atk'),d:(bossDefeated?'2x ':'')+t('atkD'),fn:function(){pl.dmg=Math.floor(pl.dmg*(1+(0.25*mult)));}},
+    {ic:'❤️',n:t('maxhp'),d:(bossDefeated?'2x ':'')+t('hpD'),fn:function(){var gain=30*mult;pl.maxHp+=gain;pl.hp=Math.min(pl.hp+gain,pl.maxHp);updHP();}},
+  ];
+  var el=document.getElementById('upgCards');el.innerHTML='';
+  upgrades.sort(function(){return Math.random()-.5;}).forEach(function(u){
+    var card=document.createElement('div');card.className='ucard'+(bossDefeated?' boss-upg':'');
+    card.innerHTML='<div class="uicon">'+u.ic+'</div><div class="uname">'+u.n+'</div><div class="udesc">'+u.d+'</div>'+(bossDefeated?'<div style="font-size:9px;color:#ff6060;font-family:Share Tech Mono,monospace;letter-spacing:.1em;">✦ BOSS BONUS</div>':'');
+    (function(uu){
+      card.onclick=function(){
+        uu.fn();
+        if(cu){cu.save.upgrades=cu.save.upgrades||[];cu.save.upgrades.push(uu.n);saveProg();}
+        hide('upgradeScreen');openShop();
+      };
+    })(u);
+    el.appendChild(card);
+  });
+  document.getElementById('hUpg').textContent=bossDefeated?'🏆 RECOMPENSA DO BOSS':t('upg');
+  document.getElementById('upgSub').textContent=bossDefeated?'Você venceu o boss! Upgrades dobrados!':t('upgSub');
+  show('upgradeScreen');
+}
+
+function openShop(){
+  rollShop();updCoin();buildShopCards();
+  document.getElementById('hShop').textContent=t('shop');
+  document.getElementById('shSub').textContent=t('shSub');
+  document.getElementById('btnSkip').textContent=t('skip');
+  show('shopScreen');
+}
+function buildShopCards(){
+  const el=document.getElementById('shCards');el.innerHTML='';
+  if(!shopPool.length){el.innerHTML=`<div style="color:#555;padding:20px;font-size:13px;">${t('noItems')}</div>`;return;}
+  const rlbl={common:t('common'),rare:t('rare'),epic:t('epic'),legendary:t('legendary')};
+  const rcls={common:'rc',rare:'rr',epic:'re',legendary:'rl'};
+  shopPool.forEach(item=>{
+    const sold=boughtIds.has(item.id),cant=coins<item.price;
+    const card=document.createElement('div');card.className='shcard'+(sold?' sold':cant?' nope':'');
+    card.innerHTML=`<div class="rarity ${rcls[item.rar]}">${rlbl[item.rar]}</div><div class="uicon">${item.ic}</div><div class="uname">${item.n[lang]||item.n.pt}</div><div class="udesc">${item.d[lang]||item.d.pt}</div><div class="shprice">🪙 ${item.price}</div>`;
+    if(!sold)card.onclick=()=>{
+      if(coins<item.price){toast(t('noCoins'));return;}
+      coins-=item.price;updCoin();item.fn();boughtIds.add(item.id);
+      if(cu){cu.save.boughtIds=[...boughtIds];saveProg();}
+      toast(t('bought'));buildShopCards();
+    };
+    el.appendChild(card);
+  });
+}
+function skipShop(){hide('shopScreen');nextPhase();}
+function nextPhase(){
+  phase++;
+  bossDefeated=false;
+  if(cu){cu.save.phase=phase;cu.save.coins=coins;saveProg();}
+  updPhase();buildArena();spawnEnemies();paused=false;
+}
+
+// ── GAME FLOW ─────────────────────────────────────────
+function startGame(){
+  stopPrev();hideAll();
+  gc.style.display='block';
+  document.getElementById('hud').classList.add('on');
+  if('ontouchstart' in window)document.getElementById('mob').classList.add('on');
+  resize();
+
+  phase=(cu&&cu.save?cu.save.phase:null)||1;coins=(cu&&cu.save?cu.save.coins:null)||0;totalCoins=0;
+  boughtIds=new Set((cu&&cu.save?cu.save.boughtIds:null)||[]);
+  bonus={range:1,regen:0,coinMul:1,dashSpd:1};dashCharges=1;dashLeft=1;
+  isBossPhase=false;bossDefeated=false;bossKilledCount=0;
+  document.getElementById('bossBar').classList.remove('on');
+  buildArena();
+
+  pl={x:AW/2,y:AH/2,maxHp:PBASE.maxHp,hp:PBASE.maxHp,spd:PBASE.spd,dmg:PBASE.dmg,rad:PBASE.rad,flip:false};
+  // Apply saved upgrades
+  ((cu&&cu.save?cu.save.upgrades:null)||[]).forEach(function(k){
+    const kl=k.toLowerCase();
+    if(kl.includes('vel')||kl.includes('spe'))pl.spd*=1.15;
+    else if(kl.includes('ata')||kl.includes('atk')||kl.includes('att'))pl.dmg=Math.floor(pl.dmg*1.25);
+    else{pl.maxHp+=30;pl.hp=pl.maxHp;}
+  });
+  // Apply bought items
+  boughtIds.forEach(id=>{const it=CATALOGUE.find(i=>i.id===id);if(it)it.fn();});
+
+  spawnEnemies();updHP();updPhase();updKill();updCoin();
+  running=true;paused=false;lt=performance.now();aid=requestAnimationFrame(loop);
+}
+
+function gameOver(){
+  running=false;cancelAnimationFrame(aid);
+  document.getElementById('bossBar').classList.remove('on');
+  // Save best phase to leaderboard before resetting
+  if(cu) lbUpdateBest(cu.id, cu.name, phase);
+  if(cu){cu.save={phase:1,upgrades:[],coins:0,boughtIds:[]};saveProg();}
+  coins=0;boughtIds=new Set();
+  document.getElementById('goStats').innerHTML=
+    `<span style="display:block">${t('sPh')}: <span>${phase}</span></span>`+
+    `<span style="display:block">${t('sKills')}: <span>${kills}</span></span>`+
+    `<span style="display:block">${t('sCoins')}: <span>${totalCoins}</span></span>`;
+  document.getElementById('hGO').textContent=t('go');
+  document.getElementById('btnRetry').textContent=t('retry');
+  document.getElementById('btnGOMenu').textContent=t('menu');
+  hideAll();gc.style.display='none';
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('mob').classList.remove('on');
+  show('gameOverScreen');
+}
+
+function restart(){hide('gameOverScreen');phase=1;startGame();}
+
+// ── PAUSE ─────────────────────────────────────────────
+function togglePause(){
+  if(!running)return;
+  paused=!paused;
+  if(paused){
+    document.getElementById('hPause').textContent=t('pause');
+    document.getElementById('btnResume').textContent=t('resume');
+    document.getElementById('btnCfgPause').textContent=t('cfgPause');
+    document.getElementById('btnQuit').textContent=t('quit');
+    show('pauseScreen');
+  }else{
+    hide('pauseScreen');
+  }
+}
+function resume(){paused=false;hide('pauseScreen');}
+function quitTitle(){
+  running=false;cancelAnimationFrame(aid);
+  gc.style.display='none';
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('mob').classList.remove('on');
+  hideAll();stopPrev();showTitle();
+}
+
+// ── AUTH ──────────────────────────────────────────────
+function showAuth(m){
+  authMode=m;
+  document.getElementById('tLogin').textContent=t('login');
+  document.getElementById('tReg').textContent=t('register');
+  document.getElementById('aName').placeholder=t('namePh');
+  document.getElementById('aPass').placeholder=t('passPh');
+  document.getElementById('btnConfirm').textContent=t('confirm');
+  document.getElementById('btnAuthBack').textContent=t('back');
+  document.getElementById('tLogin').classList.toggle('on',m==='login');
+  document.getElementById('tReg').classList.toggle('on',m==='register');
+  document.getElementById('aMsg').textContent='';
+  hideAll();show('authScreen');
+}
+function authTab(m){
+  authMode=m;
+  document.getElementById('tLogin').classList.toggle('on',m==='login');
+  document.getElementById('tReg').classList.toggle('on',m==='register');
+}
+function doAuth(){
+  const raw=document.getElementById('aName').value.trim();
+  const pass=document.getElementById('aPass').value;
+  const name=raw.toLowerCase();
+  const msg=document.getElementById('aMsg');
+  msg.className='amsg';
+  if(!name||name.length<3||name.length>20){msg.textContent=t('eN');return;}
+  if(!pass||pass.length<4){msg.textContent=t('eP');return;}
+  const db=ldb();
+
+  if(authMode==='register'){
+    if(db[name]){msg.textContent=t('eEx');return;}
+    db[name]={name:raw,ph:hash(pass),save:{phase:1,upgrades:[],coins:0,boughtIds:[]},cust:null};
+    sdb(db);
+    cu={id:name,name:raw,save:db[name].save};
+    custom={skin:SKINS[0],cloth:CLOTHS[0],hair:HAIRS[0],style:'normal'};
+    msg.className='amsg ok';msg.textContent=t('okC');
+    // New account → go to customize
+    setTimeout(()=>showCustomize(),550);
+  }else{
+    if(!db[name]){msg.textContent=t('eNF');return;}
+    if(db[name].ph!==hash(pass)){msg.textContent=t('eWP');return;}
+    cu={id:name,name:db[name].name,save:db[name].save};
+    custom=db[name].cust||{skin:SKINS[0],cloth:CLOTHS[0],hair:HAIRS[0],style:'normal'};
+    msg.className='amsg ok';msg.textContent=t('okL');
+    // Returning player → title screen with logged-in state (not auto-start)
+    setTimeout(()=>showTitle(),550);
+  }
+}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h)+s.charCodeAt(i);return h>>>0;}
+
+function logout(){
+  cu=null;showTitle();}
+
+// ── SCREENS ───────────────────────────────────────────
+function show(id){document.getElementById(id).classList.add('active');}
+function hide(id){document.getElementById(id).classList.remove('active');}
+function hideAll(){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));}
+
+function showTitle(){
+  hideAll();stopPrev();applyAll();
+  // Toggle guest vs logged-in buttons
+  const loggedIn=!!cu;
+  document.getElementById('guestBtns').style.display=loggedIn?'none':'flex';
+  document.getElementById('guestBtns').style.flexDirection='column';
+  document.getElementById('guestBtns').style.alignItems='center';
+  document.getElementById('loggedBtns').style.display=loggedIn?'flex':'none';
+  document.getElementById('loggedInfo').classList.toggle('show',loggedIn);
+  if(loggedIn){
+    document.getElementById('loggedName').textContent=(cu.name||'').toUpperCase();
+    document.getElementById('loggedSub').textContent=t('loggedAs');
+    document.getElementById('btnGoPlay').textContent=t('goPlay');
+    document.getElementById('btnGoCust').textContent=t('goCust');
+    document.getElementById('btnLogout').textContent=t('logout');
+  }
+  show('titleScreen');
+}
+
+function showCustomize(){
+  hideAll();stopPrev();
+  var nameEl=document.getElementById('cpName2');
+  if(nameEl)nameEl.textContent=(cu&&cu.name?cu.name:'GUERREIRO').toUpperCase();
+  var lblEl=document.getElementById('lblPrev');
+  if(lblEl)lblEl.textContent=lang==='pt'?'prévia ao vivo':'live preview';
+  var startEl=document.getElementById('btnStart');
+  if(startEl)startEl.textContent=t('start');
+  var backEl=document.getElementById('btnCustBack');
+  if(backEl)backEl.textContent=lang==='pt'?'← voltar':'← back';
+  // Update section labels
+  var lmap={hSkin:'skin',hCloth:'cloth',hHair:'hair',hHairSt:'hairSt'};
+  var lkeys=Object.keys(lmap);
+  for(var li=0;li<lkeys.length;li++){
+    var el=document.getElementById(lkeys[li]);
+    if(el)el.textContent=t(lmap[lkeys[li]])+':';
+  }
+  buildCustUI();startPrev();
+  show('customScreen');
+}
+
+// Settings: open from anywhere — always pauses game if running
+let cfgFromPause=false;
+function showSettings(fromTitle){
+  // Pause the game immediately if it's running
+  if(running && !paused) paused=true;
+  cfgFromPause=!fromTitle;
+  // Hide ALL overlays first so we go straight to settings (no pause screen visible)
+  hide('pauseScreen');
+  buildKeyUI();applyLangUI();
+  // Show/hide the "JOGO PAUSADO" badge
+  const badge=document.getElementById('pausedBadge');
+  if(badge) badge.style.display=(running?'block':'none');
+  show('settingsScreen');
+}
+function closeSettings(){
+  if(cu){const db=ldb();if(db[cu.id]){db[cu.id].cust=JSON.parse(JSON.stringify(custom));sdb(db);}}
+  hide('settingsScreen');
+  if(cfgFromPause){
+    // Return to pause screen (game stays paused)
+    document.getElementById('hPause').textContent=t('pause');
+    document.getElementById('btnResume').textContent=t('resume');
+    document.getElementById('btnCfgPause').textContent=t('cfgPause');
+    document.getElementById('btnQuit').textContent=t('quit');
+    show('pauseScreen');
+  }else{
+    showTitle();
+  }
+}
+
+// ── LANGUAGE ──────────────────────────────────────────
+function setLang(l){lang=l;localStorage.setItem('bh_lang',l);applyAll();applyLangUI();}
+function applyAll(){
+  const ids={
+    btnCfg:'cfg',hSkin:'skin',hCloth:'cloth',hHair:'hair',hHairSt:'hairSt',
+    hSettings:'settings',hLang:'lang',hTheme:'theme',hKeys:'keys',hKeyHint:'keyHint',
+    btnSaveCfg:'saveCfg',btnStart:'start',btnCustBack:'back',
+    hShop:'shop',shSub:'shSub',btnSkip:'skip',hUpg:'upg',upgSub:'upgSub',
+    hudHp:'hp',lblPrev:'preview',hPause:'pause',btnResume:'resume',
+    btnCfgPause:'cfgPause',btnQuit:'quit',hGO:'go',btnRetry:'retry',btnGOMenu:'menu',
+    btnConfirm:'confirm',btnAuthBack:'back',
+  };
+  var idKeys=Object.keys(ids);
+  for(var ii=0;ii<idKeys.length;ii++){
+    var eid=idKeys[ii];var ek=ids[eid];
+    var ee=document.getElementById(eid);if(ee)ee.textContent=t(ek);
+  }
+  // Guest title buttons
+  const btnPlay=document.getElementById('btnPlay');if(btnPlay)btnPlay.textContent=t('play');
+  const btnReg=document.getElementById('btnReg');if(btnReg)btnReg.textContent=t('reg');
+  // Logged-in title buttons
+  if(cu){
+    const bg=document.getElementById('btnGoPlay');if(bg)bg.textContent=t('goPlay');
+    const bc=document.getElementById('btnGoCust');if(bc)bc.textContent=t('goCust');
+    const bl=document.getElementById('btnLogout');if(bl)bl.textContent=t('logout');
+    const li=document.getElementById('loggedSub');if(li)li.textContent=t('loggedAs');
+  }
+  document.documentElement.lang=lang;
+}
+function applyLangUI(){
+  document.getElementById('lPT').classList.toggle('on',lang==='pt');
+  document.getElementById('lEN').classList.toggle('on',lang==='en');
+  buildKeyUI();
+}
+function buildKeyUI(){
+  var el=document.getElementById('keyUI');if(!el)return;el.innerHTML='';
+  var keyMap=[['up','kUp'],['dn','kDn'],['lt','kLt'],['rt','kRt'],['atk','kAtk'],['dash','kDash'],['pause','kPause']];
+  for(var ki=0;ki<keyMap.length;ki++){
+    var kk=keyMap[ki][0],lk=keyMap[ki][1];
+    var row=document.createElement('div');row.className='srow';
+    var lb=document.createElement('span');lb.className='slabel';lb.textContent=t(lk);
+    var btn=document.createElement('button');btn.className='keybtn';btn.textContent=kdisp(KB[kk]);
+    (function(capturedK,capturedBtn){
+      capturedBtn.onclick=function(){
+        document.querySelectorAll('.keybtn').forEach(function(b){b.classList.remove('listen');});
+        listenK=capturedK;capturedBtn.classList.add('listen');capturedBtn.textContent='...';
+      };
+    })(kk,btn);
+    row.appendChild(lb);row.appendChild(btn);el.appendChild(row);
+  }
+}
+function kdisp(c){
+  const M={Space:'ESPAÇO',ShiftLeft:'SHIFT L',ShiftRight:'SHIFT R',Escape:'ESC',
+    ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+  return M[c]||c.replace('Key','').replace('Digit','');
+}
+
+// ── LEADERBOARD ────────────────────────────────────────
+// Leaderboard is stored globally in localStorage key 'bh_lb'
+// Each entry: { id, name, best }
+const LB_KEY='bh_lb';
+function lbLoad(){try{return JSON.parse(localStorage.getItem(LB_KEY)||'[]');}catch(e){return[];}}
+function lbSave(entries){localStorage.setItem(LB_KEY,JSON.stringify(entries));}
+
+function lbUpdateBest(userId,userName,phaseReached){
+  var entries=lbLoad();
+  var found=false;
+  for(var i=0;i<entries.length;i++){
+    if(entries[i].id===userId){
+      if(phaseReached>entries[i].best)entries[i].best=phaseReached;
+      entries[i].name=userName; // update display name
+      found=true;break;
+    }
+  }
+  if(!found)entries.push({id:userId,name:userName,best:phaseReached});
+  // sort descending
+  entries.sort(function(a,b){return b.best-a.best;});
+  lbSave(entries);
+}
+
+function showLeaderboard(){
+  hideAll();stopPrev();
+  var entries=lbLoad();
+  var list=document.getElementById('lbList');
+  document.getElementById('hLeader').textContent=lang==='pt'?'LEADERBOARD':'LEADERBOARD';
+  document.getElementById('lbSubtitle').textContent=lang==='pt'?'Máximo de fases consecutivas':'Maximum consecutive phases';
+  document.getElementById('btnLbBack').textContent=lang==='pt'?'← VOLTAR':'← BACK';
+  list.innerHTML='';
+  if(!entries.length){
+    list.innerHTML='<div class="lb-empty">'+(lang==='pt'?'Nenhum jogador ainda...':'No players yet...')+'</div>';
+  }else{
+    entries.slice(0,20).forEach(function(e,idx){
+      var row=document.createElement('div');
+      var isMe=cu&&e.id===cu.id;
+      row.className='lb-row'+(isMe?' lb-youbadge':'');
+      var rankCls=idx===0?'gold':idx===1?'silver':idx===2?'bronze':'';
+      var medal=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':'';
+      row.innerHTML=
+        '<div class="lb-rank '+rankCls+'">'+(medal||('#'+(idx+1)))+'</div>'+
+        '<div class="lb-name'+(isMe?' me':'')+'">'+e.name+(isMe?'  ★':'')+'</div>'+
+        '<div style="text-align:right"><div class="lb-score">'+e.best+'</div><div class="lb-label">'+(lang==='pt'?'FASE':'PHASE')+'</div></div>';
+      list.appendChild(row);
+    });
+  }
+  show('leaderScreen');
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function toast(msg){
+  const e=document.getElementById('toast');e.textContent=msg;
+  e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200);
+}
+
+// ── INIT ──────────────────────────────────────────────
+applyTheme();applyAll();drawPrev();
+
+return{
+  showAuth,authTab,doAuth,logout,
+  showTitle,showCustomize,showSettings,closeSettings,
+  showLeaderboard,
+  startGame,restart,quitTitle,
+  resume,togglePause,
+  setLang,setTheme,skipShop,toast,
+};
+})();
+</script>
+</body>
+</html>
